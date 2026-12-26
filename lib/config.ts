@@ -76,14 +76,9 @@ export const CONFIG = {
     { name: "Ciena", color: "#00998F", initial: "C", year: "2020", logo: "/logos/ciena.png" },
   ],
 
-  // rows shown in Work with a year but no case-study page to open yet —
-  // drop the entry once its content/work/*.mdx exists.
-  unlinkedWork: [
-    { title: "Surfacing rewards on company registration", year: "2026", thumb: "/work/company-registration/thumb.png" },
-  ],
-
   // rows shown in Work without a case-study page yet
   upcomingWork: [
+    { title: "Surfacing rewards on company registration", thumb: "/work/company-registration/thumb.png" },
     { title: "Onboarding", thumb: "/work/onboarding/thumb.png", preview: "/work/onboarding/preview.png" },
   ],
 

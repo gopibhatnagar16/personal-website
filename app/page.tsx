@@ -13,7 +13,6 @@ export default async function Home() {
     ...workEntries
       .filter((w) => w.listIn === "work")
       .map((w) => ({ slug: w.slug, title: w.title, year: w.year, thumb: w.thumb, preview: w.preview })),
-    ...CONFIG.unlinkedWork,
     ...CONFIG.upcomingWork.map((w) => ({ title: w.title, upcoming: true, thumb: w.thumb, preview: w.preview })),
   ];
   const writing = [...workEntries, ...writingEntries]
