@@ -20,17 +20,17 @@ export function WorkList({ items }: { items: WorkRow[] }) {
 
   return (
     <section className="section" id="work">
-      <span className="section-label">work</span>
+      <span className="section-label">Work</span>
       <div className="list">
         {items.map((w, i) => {
-          const eyes = bind(w.upcoming ? "🔒" : "📑");
+          const eyes = bind(w.slug ? "📑" : "🔒");
           const handlers = {
             onMouseEnter: (e: React.MouseEvent) => {
-              setPrev({ show: true, x: e.clientX, y: e.clientY, g: i, preview: w.preview ?? "" });
+              setPrev({ show: !!w.preview, x: e.clientX, y: e.clientY, g: i, preview: w.preview ?? "" });
               eyes.onMouseEnter(e);
             },
             onMouseMove: (e: React.MouseEvent) => {
-              setPrev({ show: true, x: e.clientX, y: e.clientY, g: i, preview: w.preview ?? "" });
+              setPrev({ show: !!w.preview, x: e.clientX, y: e.clientY, g: i, preview: w.preview ?? "" });
               eyes.onMouseMove(e);
             },
             onMouseLeave: () => {

@@ -14,7 +14,8 @@ function fmtTime() {
   }).format(new Date());
 }
 
-export function TopBar() {
+// docked — the floating SectionNav has taken over, so the bar fades out
+export function TopBar({ docked = false }: { docked?: boolean }) {
   // start empty so the server and first client render agree; the real
   // time appears after mount (min-width on .clock keeps layout stable)
   const [now, setNow] = useState("");
@@ -26,7 +27,7 @@ export function TopBar() {
   }, []);
 
   return (
-    <header className="bar">
+    <header className={"bar" + (docked ? " is-docked" : "")}>
       <span className="name">{CONFIG.name}</span>
       <div className="bar-right">
         <span className="clock">
