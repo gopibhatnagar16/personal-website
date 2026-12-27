@@ -3,16 +3,33 @@
  *  content/work/*.mdx and content/writing/*.mdx.
  * ------------------------------------------------------------------ */
 
+// one run of text in a Slack message: plain, bold, or an @mention
+// (mine = highlighted, the way Slack marks mentions of you).
+export type SlackPart = string | { bold: string } | { mention: string; mine?: boolean };
+
+export interface SlackMessage {
+  name: string;
+  avatar: string;
+  // the message's natural width in px; it's scaled down to the item's w.
+  width: number;
+  highlight?: boolean;
+  lines: SlackPart[][];
+}
+
 export interface CanvasItem {
   id: string;
   x: number;
   y: number;
   w: number;
-  h: number;
-  kind: "card" | "circle" | "rect" | "square" | "polaroid" | "sticker" | "html";
+  // not set for kind:"slack", which is as tall as its text.
+  h?: number;
+  kind: "card" | "circle" | "slack" | "square" | "polaroid" | "sticker" | "html";
   g?: number;
   rot?: number;
   caption?: string;
+  // pegboard only — accessible name; falls back to caption, then the id.
+  label?: string;
+  slack?: SlackMessage;
   // real media — src (image) shows as-is; video (mp4/webm) autoplays muted/looped,
   // with src used as its poster frame if both are set.
   src?: string;
@@ -46,8 +63,7 @@ export const CONFIG = {
 
   personalHeader: "Off duty, not off imagination.",
   personalIntro:
-    'Design pulled me in because it turns "what if" into something real. When I\'m not working, I\'m probably:',
-  personalHobbies: ["Out playing sports", "Buried in a non-fiction book", "Trying out new beverages"],
+    "Design pulled me in because it turns “what if” into something real. Away from work, I’m usually out playing a sport, deep in a non-fiction book, or trying a drink I haven’t had before.",
 
   // logo: each company's own brand mark, exported from Figma.
   // initial stays as the fallback if a logo ever fails to load.
@@ -62,6 +78,7 @@ export const CONFIG = {
 
   // rows shown in Work without a case-study page yet
   upcomingWork: [
+    { title: "Surfacing rewards on company registration", thumb: "/work/company-registration/thumb.png" },
     { title: "Onboarding", thumb: "/work/onboarding/thumb.png", preview: "/work/onboarding/preview.png" },
   ],
 
@@ -76,8 +93,8 @@ export const CONFIG = {
   tidbits: [
     {
       id: "t1",
-      x: -80,
-      y: 60,
+      x: 28,
+      y: 96,
       w: 280,
       h: 190,
       kind: "card",
@@ -88,8 +105,8 @@ export const CONFIG = {
     },
     {
       id: "t2",
-      x: 520,
-      y: 55,
+      x: 618,
+      y: 84,
       w: 230,
       h: 200,
       kind: "card",
@@ -149,7 +166,7 @@ export const CONFIG = {
     {
       id: "t7",
       x: 800,
-      y: -220,
+      y: -270,
       w: 230,
       h: 230,
       kind: "card",
@@ -174,8 +191,8 @@ export const CONFIG = {
     },
     {
       id: "t9",
-      x: 270,
-      y: 210,
+      x: 343,
+      y: 150,
       w: 240,
       h: 170,
       kind: "card",
@@ -197,9 +214,31 @@ export const CONFIG = {
   // rendered as sandboxed iframes, hover-only (see DraggableCanvas), never
   // draggable, so they're excluded from the drag-handler wiring.
   pegboard: [
-    // -- top row: chat screenshots + the two shared HTML widgets --
-    { id: "charmie", x: 2, y: 3, w: 218, h: 83, kind: "rect", rot: -3, src: "/personal/slack-charmie.png" },
-    { id: "soni", x: 30, y: 1, w: 262, h: 74, kind: "rect", rot: 3, src: "/personal/slack-soni.png" },
+    // -- top row: Slack messages + the two shared HTML widgets --
+    {
+      id: "charmie", x: 2, y: 3, w: 218, kind: "slack", rot: -3,
+      label: "Slack message thanking me for leading the Framer SOP",
+      slack: {
+        name: "charmie was here", avatar: "/personal/avatars/charmie.png", width: 467, highlight: true,
+        lines: [
+          ["Hello ", { mention: "channel", mine: true }, ", super excited to share that our Framer SOP is finally ready 👏🏽✨"],
+          ["Huge thanks to ", { mention: "Gopi Bhatnagar", mine: true }, " for putting this together and leading this effort over the last few months."],
+        ],
+      },
+    },
+    {
+      id: "soni", x: 30, y: 1, w: 262, kind: "slack", rot: 3,
+      label: "Slack message with feedback before a page went live",
+      slack: {
+        name: "Soni", avatar: "/personal/avatars/soni.png", width: 525,
+        lines: [
+          [{ mention: "Gopi Bhatnagar", mine: true }, " it’s coming out very well. 🙌"],
+          ["Have you tested on mobile? The first fold context can be in center."],
+          ["And text casing in this section."],
+          ["Post this let’s take this live. Amazing job!"],
+        ],
+      },
+    },
     { id: "unconventional", x: 57, y: 1, w: 300, h: 125, kind: "html", html: "/personal/widgets/unconventional.html" },
 
     // -- second row: food/lifestyle stickers, "closing time", tote, flowers, window sill --
@@ -211,7 +250,7 @@ export const CONFIG = {
     { id: "flower-bouquet", x: 70, y: 16, w: 138, h: 135, kind: "sticker", rot: 7, src: "/personal/flower-bouquet.png" },
     { id: "window-sill", x: 84, y: 21, w: 221, h: 224, kind: "polaroid", rot: -20, src: "/personal/window-sill.png", caption: "Bloomin' szn" },
 
-    // -- third row: chalkboard, mug, Soni screenshot, shoe, oatmeal bowl --
+    // -- third row: chalkboard, mug, shoe, oatmeal bowl, Nipun's message --
     { id: "chalkboard", x: 2, y: 41, w: 152, h: 200, kind: "sticker", rot: -5, src: "/personal/chalkboard-quote.png" },
     { id: "coffee-mug", x: 19, y: 45, w: 104, h: 105, kind: "sticker", rot: 0, src: "/personal/coffee-mug.png" },
     // pouch sits centrally rather than at the very top edge, with extra y
@@ -221,10 +260,32 @@ export const CONFIG = {
     { id: "sneaker", x: 47, y: 47, w: 173, h: 95, kind: "sticker", rot: -8, src: "/personal/sneaker.png" },
     { id: "oatmeal-bowl", x: 64, y: 43, w: 161, h: 131, kind: "sticker", rot: 6, src: "/personal/oatmeal-bowl.png" },
 
-    // -- fourth row: camera, paper bag, vinil screenshot, match day --
+    {
+      id: "nipun", x: 37, y: 39, w: 340, kind: "slack", rot: 2,
+      label: "Slack message on the Rize design collaboration and its outcomes",
+      slack: {
+        name: "Nipun Jain (Rize Team)", avatar: "/personal/avatars/nipun.png", width: 770,
+        lines: [
+          ["Good design collaboration project ", { mention: "Gopi Bhatnagar", mine: true }, ". Happy with the outcomes. Waiting for the final go live."],
+          [{ mention: "Soni" }, " this is what i was discussing with you few days back, happy we could pick it and complete."],
+        ],
+      },
+    },
+
+    // -- fourth row: camera, paper bag, vinil's message, match day --
     { id: "instax-camera", x: 1, y: 59, w: 115, h: 122, kind: "sticker", rot: -9, src: "/personal/instax-camera.png" },
     { id: "paper-bag", x: 15, y: 57, w: 143, h: 172, kind: "polaroid", rot: 4, src: "/personal/paper-bag.png", caption: "Packed with ♡" },
-    { id: "vinil", x: 31, y: 67, w: 289, h: 60, kind: "rect", rot: -3, src: "/personal/slack-vinil.png" },
+    {
+      id: "vinil", x: 31, y: 67, w: 289, kind: "slack", rot: -3,
+      label: "Slack message thanking me for shipping optimizations to production",
+      slack: {
+        name: "vinil", avatar: "/personal/avatars/vinil.png", width: 603,
+        lines: [
+          ["🚀 ", { bold: "Optimizations are now LIVE!" }],
+          ["A huge thank you to ", { mention: "Gopi Bhatnagar", mine: true }, " and ", { mention: "Satyam Mishra" }, " for the quick turnaround on these changes and for staying back in office to ensure we pushed this to production successfully 🙌"],
+        ],
+      },
+    },
     { id: "match-day", x: 77, y: 57, w: 182, h: 195, kind: "polaroid", rot: 5, src: "/personal/match-day.jpg", caption: "Love trying new workouts" },
 
     // -- bottom row: studio days, cosmic sticker, dinner table, mango, lunch break --
@@ -234,8 +295,15 @@ export const CONFIG = {
     { id: "mango-hand", x: 51, y: 78, w: 130, h: 173, kind: "polaroid", rot: 6, src: "/personal/mango-hand.png", caption: "Sunshine, but make it edible" },
     { id: "lunch-break", x: 68, y: 77, w: 150, h: 176, kind: "polaroid", rot: -6, src: "/personal/lunch-break.png", caption: "Your gut said - thank you" },
 
-    // -- sixth row: Nikhil's conversion-lift screenshot --
-    { id: "nikhil", x: 68, y: 93, w: 230, h: 58, kind: "rect", rot: -2, src: "/personal/slack-nikhil.png" },
+    // -- sixth row: Nikhil's conversion-lift message --
+    {
+      id: "nikhil", x: 68, y: 93, w: 230, kind: "slack", rot: -2,
+      label: "Slack message on conversion going from 8.9% to 19%",
+      slack: {
+        name: "Nikhil K", avatar: "/personal/avatars/nikhil.png", width: 433,
+        lines: [["Conversion improvements from 8.9% to 19% is 🔥.\nLets take the google login on homepage live ASAP.\n", { mention: "Suhas" }, " ", { mention: "Gopi Bhatnagar", mine: true }]],
+      },
+    },
   ] as CanvasItem[],
 
   photos: [

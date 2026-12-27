@@ -22,6 +22,8 @@ export interface ContentMeta {
   cover?: string;
   coverVideo?: string;
   order?: number;
+  // which landing list shows the entry; its URL still follows its folder.
+  listIn: ContentKind;
 }
 
 const SLUG_RE = /^[a-z0-9-]+$/;
@@ -43,6 +45,7 @@ function toMeta(kind: ContentKind, slug: string, data: Record<string, unknown>):
     cover: data.cover ? String(data.cover) : undefined,
     coverVideo: data.coverVideo ? String(data.coverVideo) : undefined,
     order: typeof data.order === "number" ? data.order : undefined,
+    listIn: data.listIn === "work" || data.listIn === "writing" ? data.listIn : kind,
   };
 }
 

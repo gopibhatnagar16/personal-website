@@ -7,10 +7,11 @@ import { SHAPE_GREYS } from "@/lib/config";
 import { useEyes } from "@/components/shared/EyesCursor";
 
 export interface WritingRow {
-  slug: string;
+  href: string;
   title: string;
   year?: string;
   readTime?: string;
+  thumb?: string;
   preview?: string;
   previewVideo?: string;
 }
@@ -40,10 +41,14 @@ export function WritingList({ items }: { items: WritingRow[] }) {
             },
           };
           return (
-            <Link className="wrow" key={a.slug} href={`/writing/${a.slug}`} {...handlers}>
-              <span className="w-date">{a.year}</span>
+            <Link className="wrow" key={a.href} href={a.href} {...handlers}>
+              <span
+                className="thumb"
+                style={{ backgroundImage: a.thumb ? `url(${a.thumb})` : SHAPE_GREYS[i % SHAPE_GREYS.length] }}
+              />
               <span className="w-title">{a.title}</span>
               <span className="w-read">
+                {a.year} <span aria-hidden="true">·</span>
                 <Clock size={13} strokeWidth={1.75} /> {a.readTime}
               </span>
             </Link>

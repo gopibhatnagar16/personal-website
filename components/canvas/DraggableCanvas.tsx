@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { RotateCcw, ArrowUpRight } from "lucide-react";
 import { SHAPE_GREYS, type CanvasItem } from "@/lib/config";
+import { SlackCard } from "./SlackCard";
 
 interface Props {
   items: CanvasItem[];
@@ -146,6 +147,11 @@ function protractorSvg() {
 }
 const PROTRACTOR_SVG = protractorSvg();
 
+// enlarged pegboard item: how far it moves (zx/zy) and grows (zs)
+interface Zoom { id: string; zx: number; zy: number; zs: number }
+const ZOOM_MAX = 2.4;
+const ZOOM_MARGIN = 28;
+
 /* draggable canvas — infinite pan (mat) or a fixed, bounded board */
 export function DraggableCanvas({ items, height, variant, pannable = true, pan, setPan, matColor }: Props) {
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -160,9 +166,48 @@ export function DraggableCanvas({ items, height, variant, pannable = true, pan, 
     return o;
   });
 
+  const [zoom, setZoom] = useState<Zoom | null>(null);
+
+  // enlarge a pegboard item into the middle of the part of the board that's on
+  // screen. offset* sizes ignore the item's rotation, which zooming straightens.
+  const openZoom = (el: HTMLElement, id: string) => {
+    const r = canvasRef.current!.getBoundingClientRect();
+    const top = Math.max(r.top, 0);
+    const bottom = Math.min(r.bottom, window.innerHeight);
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    const zs = Math.max(
+      1,
+      Math.min(ZOOM_MAX, (r.width - ZOOM_MARGIN * 2) / w, (bottom - top - ZOOM_MARGIN * 2) / h)
+    );
+    zTop.current += 2; // leaves a layer underneath for the scrim
+    setPos((s) => ({ ...s, [id]: { ...s[id], z: zTop.current } }));
+    setZoom({
+      id,
+      zs,
+      zx: r.width / 2 - (el.offsetLeft + w / 2),
+      zy: (top + bottom) / 2 - r.top - (el.offsetTop + h / 2),
+    });
+  };
+
+  useEffect(() => {
+    if (!zoom) return;
+    const close = () => setZoom(null);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("resize", close);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", close);
+    };
+  }, [zoom]);
+
   // card drag — world-space px when pannable, else % of the board, clamped to its bounds
   const onDown = (e: React.PointerEvent, id: string) => {
     e.stopPropagation();
+    if (zoom) return; // enlarged items don't drag; the click handler closes them
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
     const r = canvasRef.current!.getBoundingClientRect();
     if (pannable) {
@@ -198,6 +243,7 @@ export function DraggableCanvas({ items, height, variant, pannable = true, pan, 
       const dy = e.clientY - drag.current.startY;
       if (Math.abs(dx) > 4 || Math.abs(dy) > 4) drag.current.moved = true;
     }
+    if (!drag.current.moved) return;
     const r = canvasRef.current!.getBoundingClientRect();
     const id = drag.current.id;
     if (pannable) {
@@ -209,21 +255,39 @@ export function DraggableCanvas({ items, height, variant, pannable = true, pan, 
       const xPx = e.clientX - r.left - drag.current.ox;
       const yPx = e.clientY - r.top - drag.current.oy;
       const wPct = (it.w / r.width) * 100;
-      const hPct = (it.h / r.height) * 100;
+      const hPct = ((e.currentTarget as HTMLElement).offsetHeight / r.height) * 100;
       const xPct = clamp((xPx / r.width) * 100, 0, 100 - wPct);
       const yPct = clamp((yPx / r.height) * 100, 0, 100 - hPct);
       setPos((s) => ({ ...s, [id]: { ...s[id], x: xPct, y: yPct } }));
     }
   };
-  // a plain click (no drag) on a card with a link opens it in a new tab —
-  // gated on the same movement threshold that flips `moved`, so dragging a
-  // tidbit off the pile never doubles as a navigation.
-  const onUp = () => {
+  // a plain click (no drag) enlarges a pegboard item, or opens a card's link in
+  // a new tab — gated on the same movement threshold that flips `moved`, so
+  // dragging something never doubles as a click.
+  const onUp = (e: React.PointerEvent) => {
+    if (zoom) {
+      setZoom(null);
+      return;
+    }
     const d = drag.current;
     drag.current = null;
     if (!d || d.moved) return;
+    if (variant === "board") {
+      openZoom(e.currentTarget as HTMLElement, d.id);
+      return;
+    }
     const it = items.find((i) => i.id === d.id);
     if (it?.href) window.open(it.href, "_blank", "noopener,noreferrer");
+  };
+
+  const onCancel = () => {
+    drag.current = null;
+  };
+  const onItemKey = (e: React.KeyboardEvent, id: string) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    if (zoom) setZoom(null);
+    else openZoom(e.currentTarget as HTMLElement, id);
   };
 
   // background drag — pans the whole mat, unbounded in every direction (pannable only)
@@ -281,6 +345,7 @@ export function DraggableCanvas({ items, height, variant, pannable = true, pan, 
       {items.map((it) => {
         const isPolaroid = it.kind === "polaroid";
         const isHtml = it.kind === "html";
+        const isZoomed = zoom?.id === it.id;
 
         // html items are shared interactive widgets with their own hover
         // behavior — sandboxed in an iframe, positioned like everything else
@@ -312,7 +377,16 @@ export function DraggableCanvas({ items, height, variant, pannable = true, pan, 
         return (
           <div
             key={it.id}
-            className={"ci ci-" + it.kind}
+            className={"ci ci-" + it.kind + (isZoomed ? " is-zoomed" : "")}
+            {...(variant === "board"
+              ? {
+                  role: "button",
+                  tabIndex: 0,
+                  "aria-label": it.label ?? it.caption ?? it.id.replace(/-/g, " "),
+                  "aria-expanded": isZoomed,
+                  onKeyDown: (e: React.KeyboardEvent) => onItemKey(e, it.id),
+                }
+              : {})}
             style={
               {
                 left: pannable ? pos[it.id].x + pan.x : pos[it.id].x + "%",
@@ -321,7 +395,8 @@ export function DraggableCanvas({ items, height, variant, pannable = true, pan, 
                 width: it.w,
                 height: it.h,
                 ...(it.rot ? { "--rot": `${it.rot}deg` } : {}),
-                ...(it.video && !isPolaroid
+                ...(isZoomed ? { "--zx": `${zoom.zx}px`, "--zy": `${zoom.zy}px`, "--zs": zoom.zs } : {}),
+                ...((it.video || it.slack) && !isPolaroid
                   ? {}
                   : it.src && !isPolaroid
                   ? { backgroundImage: `url(${it.src})` }
@@ -333,8 +408,9 @@ export function DraggableCanvas({ items, height, variant, pannable = true, pan, 
             onPointerDown={(e) => onDown(e, it.id)}
             onPointerMove={onMove}
             onPointerUp={onUp}
-            onPointerCancel={onUp}
+            onPointerCancel={onCancel}
           >
+            {it.slack && <SlackCard message={it.slack} width={it.w} />}
             {it.video && !isPolaroid && (
               <video className="ci-video" src={it.video} poster={it.src} muted autoPlay loop playsInline />
             )}
@@ -359,6 +435,14 @@ export function DraggableCanvas({ items, height, variant, pannable = true, pan, 
           </div>
         );
       })}
+      {variant === "board" && (
+        <div
+          className={"canvas-scrim" + (zoom ? " is-on" : "")}
+          style={{ zIndex: zoom ? zTop.current - 1 : zTop.current + 1 }}
+          onClick={() => setZoom(null)}
+          aria-hidden="true"
+        />
+      )}
     </div>
   );
 }
